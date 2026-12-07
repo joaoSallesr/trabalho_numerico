@@ -1,0 +1,202 @@
+\documentclass[
+        12pt,
+        openany, %openright,			
+        oneside, %twoside,			%% twoside: para frente e verso ao imprimir
+        a4paper,			
+        english,			
+%	french,				%% Idioma adicional 
+%	spanish,			%% Idioma adicional 
+        brazil			        %% Idioma principal
+        abntfigtabnum     
+        ]{abntbibufjf}
+
+\usepackage{lmodern}						
+\usepackage[T1]{fontenc}		
+\usepackage[utf8]{inputenc}		%% Para converter automaticamente acentos como digitados. Mude utf8 para latin1 se precisar. 
+                                        %% Permite digitar os acentos no teclado normalmente, sem comandos (\'e \`a , etc.).
+\usepackage[brazil]{babel}
+\usepackage{lastpage}	
+\usepackage{indentfirst}	
+\usepackage{graphicx}			
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{color}
+\usepackage{amsmath}
+\usepackage[abnt-etal-list=0,abnt-etal-text=it,abnt-and-type=&,abnt-emphasize=bf,abnt-full-initials=yes,alf,bibjustif]{abntcite}
+\usepackage{multirow}
+\usepackage{pbox}
+\usepackage{etex}
+\usepackage{float} 
+\usepackage{svg}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}     
+\usepackage{multirow}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+\makeatletter
+\let\c@lofdepth\relax
+\let\c@lotdepth\relax
+\makeatother 
+\usepackage{subfig}
+\usepackage{float}
+\usepackage[colorinlistoftodos]{todonotes}
+
+%\usepackage{fancyhdr}
+%\fancypagestyle{plain}{%redefining plain pagestyle
+%\fancyhf %clear all headers and footers fields
+%\fancyhead[R]{\thepage} %prints the page number on the right side of the header
+%}
+
+\usepackage{scrlayer-scrpage}
+\ifoot[]{}
+\cfoot[]{}
+\ofoot[\pagemark]{\pagemark}
+
+\pagestyle{scrplain} 
+
+%% -----------------------------------------------------------------------------
+
+%% Obs.: Alguns acentos foram omitidos.
+
+\autor{João Salles Rocha\\ Rafael Müller dos Santos Moreira}
+\titulo{Tópicos em Computação Científica I - Trabalho Numérico} %%Por exemplo, Titulo da tese
+\local{JUIZ DE FORA}
+\data{2026} %%Alterar o ano se precisar
+\instituicao{\\
+UNIVERSIDADE FEDERAL DE JUIZ DE FORA}
+
+
+%% Abaixo, prencher com os dados da parte final da ficha catalografica
+
+\finalcatalog{1. Palavra-chave. 2. Palavra-chave. 3. Palavra-chave. I. Sobrenome, Nome do orientador, orient. II. T\'itulo.} %% Aqui fica 
+% escrito a palavra ``T\'itulo'' mesmo, nao o do trabalho. Se tiver coorientador, os dados ficam depois dos dados 
+%% do orientador (II. Sobrenome, Nome do coorientador, coorient.) e antes de ``II. T\'itulo'', o qual passa a ``III. T\'itulo''.
+
+%% ---
+
+\setlength{\parindent}{1.3cm}
+
+\setlength{\parskip}{0.2cm}  
+
+\setlength\afterchapskip{12pt}  
+
+\linespread{1.3}
+
+%% Iniciar o documento
+\begin{document}
+
+\pagestyle{empty}
+
+%% ELEMENTOS PRE-TEXTUAIS
+
+%% Capa
+\inserecapa
+
+%% Lista de ilustracoes. OPCIONAL.
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+
+
+%% Sumario
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+%% ----------------------------------------------------------
+
+%% ELEMENTOS TEXTUAIS
+
+\textual
+\pagestyle{plain}
+\pagestyle{scrplain} 
+
+\thispagestyle{empty}
+\chapter{Introdução}
+\chapter{Etapa 1: Conjunto de Dados}
+\chapter{Etapa 2: Treino, Validação e Teste}
+\chapter{Etapa 3: Normalização}
+\chapter{Etapa 4: Arquitetura e Baseline}
+Escolhemos a U-Net (Ronneberger et al., 2015) por ser uma arquitetura campo → campo em grade regular, com campo receptivo amplo controlado pela profundidade, e por ser simples de implementar e treinar de forma estável dentro do orçamento de tempo do projeto. O FNO (Li et al., 2021) é uma alternativa natural para este problema, mas sua principal vantagem, a invariância à resolução, não é explorada aqui, pois usamos uma única grade 32×32. Não comparamos as duas arquiteturas, isso fica como trabalho futuro.
+
+\chapter{Etapa 5: Estudo de hiperparâmetros}
+\chapter{Etapa 6: Treino final e avaliação no teste}
+\chapter{Etapa 7: Análise}
+
+
+\pagestyle{scrplain} 
+
+%% ELEMENTOS POS-TEXTUAIS
+\pagestyle{scrplain} 
+
+\postextual
+
+
+%%\cite{ghia}
+
+
+%%EXEMPLOS
+%%Inserir imagem:
+
+%\begin{figure}[h]
+%    \centering
+%    \includegraphics[scale=0.2]{Nome.png}
+%    \caption{Legenda}
+%    \label{Fig:Tag}
+%\end{figure}
+
+%%Inserir Lista:
+
+%\begin{enumerate}
+%    \item Objetivo 1;
+%    \item Objetivo 2;
+%\end{enumerate}
+
+%%Inserir código:
+
+%\begin{lstlisting}[language=C++, title{main.cpp}]
+%void main(){
+%    Serial.println("Hello world!")
+%}
+%\end{lstlisting}
+
+%%Inserir tabela:
+
+%\begin{tabular}{c|c|c}
+%    \hline
+%     cabeçalho & do & exemplo \\
+%     \hline
+%     1 & exemplo & um \\
+%     2 & exemplo & dois
+%\end{tabular}
+
+
+\bibliography{bibliografia}
+\end{document}

@@ -1,0 +1,599 @@
+\documentclass[
+        12pt,
+        openany, %openright,			
+        oneside, %twoside,			%% twoside: para frente e verso ao imprimir
+        a4paper,			
+        english,			
+%	french,				%% Idioma adicional 
+%	spanish,			%% Idioma adicional 
+        brazil			        %% Idioma principal
+        abntfigtabnum     
+        ]{abntbibufjf}
+
+\usepackage{lmodern}						
+\usepackage[T1]{fontenc}		
+\usepackage[utf8]{inputenc}		%% Para converter automaticamente acentos como digitados. Mude utf8 para latin1 se precisar. 
+                                        %% Permite digitar os acentos no teclado normalmente, sem comandos (\'e \`a , etc.).
+\usepackage[brazil]{babel}
+\usepackage{lastpage}	
+\usepackage{indentfirst}	
+\usepackage{graphicx}			
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{color}
+\usepackage{amsmath}
+\usepackage[abnt-etal-list=0,abnt-etal-text=it,abnt-and-type=&,abnt-emphasize=bf,abnt-full-initials=yes,alf,bibjustif]{abntcite}
+\usepackage{multirow}
+\usepackage{pbox}
+\usepackage{etex}
+\usepackage{float} 
+\usepackage{svg}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}     
+\usepackage{multirow}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+%% --- Macros auxiliares do template (Questão 2) ---
+%% \pend: marca um valor ainda a preencher (aparece em vermelho no PDF)
+\newcommand{\pend}{\textcolor{red}{\textbf{??}}}
+%% \figura{arquivo}{largura}: insere a imagem se existir; senão, desenha um quadro reservado
+\newlength{\figlarg}
+\newcommand{\figura}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \setlength{\figlarg}{#2}%
+    \fbox{\parbox[c][0.6\figlarg][c]{\dimexpr\figlarg-2\fboxsep-2\fboxrule\relax}{\centering\scriptsize\textcolor{red}{Figura pendente:}\\ \texttt{\detokenize{#1}}}}}}
+
+\makeatletter
+\let\c@lofdepth\relax
+\let\c@lotdepth\relax
+\makeatother 
+\usepackage{subfig}
+\usepackage{float}
+\usepackage[colorinlistoftodos]{todonotes}
+
+%\usepackage{fancyhdr}
+%\fancypagestyle{plain}{%redefining plain pagestyle
+%\fancyhf %clear all headers and footers fields
+%\fancyhead[R]{\thepage} %prints the page number on the right side of the header
+%}
+
+\usepackage{scrlayer-scrpage}
+\ifoot[]{}
+\cfoot[]{}
+\ofoot[\pagemark]{\pagemark}
+
+\pagestyle{scrplain} 
+
+%% -----------------------------------------------------------------------------
+
+%% Obs.: Alguns acentos foram omitidos.
+
+\autor{João Salles Rocha\\ Rafael Müller dos Santos Moreira}
+\titulo{Tópicos em Computação Científica I - Trabalho Numérico} %%Por exemplo, Titulo da tese
+\local{JUIZ DE FORA}
+\data{2026} %%Alterar o ano se precisar
+\instituicao{\\
+UNIVERSIDADE FEDERAL DE JUIZ DE FORA}
+
+
+%% Abaixo, prencher com os dados da parte final da ficha catalografica
+
+\finalcatalog{1. Palavra-chave. 2. Palavra-chave. 3. Palavra-chave. I. Sobrenome, Nome do orientador, orient. II. T\'itulo.} %% Aqui fica 
+% escrito a palavra ``T\'itulo'' mesmo, nao o do trabalho. Se tiver coorientador, os dados ficam depois dos dados 
+%% do orientador (II. Sobrenome, Nome do coorientador, coorient.) e antes de ``II. T\'itulo'', o qual passa a ``III. T\'itulo''.
+
+%% ---
+
+\setlength{\parindent}{1.3cm}
+
+\setlength{\parskip}{0.2cm}  
+
+\setlength\afterchapskip{12pt}  
+
+\linespread{1.3}
+
+%% Iniciar o documento
+\begin{document}
+
+\pagestyle{empty}
+
+%% ELEMENTOS PRE-TEXTUAIS
+
+%% Capa
+\inserecapa
+
+%% Lista de ilustracoes. OPCIONAL.
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+
+
+%% Sumario
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+%% ----------------------------------------------------------
+
+%% ELEMENTOS TEXTUAIS
+
+\textual
+\pagestyle{plain}
+\pagestyle{scrplain} 
+
+\thispagestyle{empty}
+
+\chapter{QUESTÃO 1: Equação de Convecção-Difusão Transiente via Método ADI}
+Nesta seção, investiga-se a resolução numérica da equação de convecção-difusão bidimensional dependente do tempo, que governa o transporte da vorticidade $\omega(x, y, t)$ em um escoamento incompressível:
+\begin{equation}
+    \frac{\partial \omega}{\partial t} - \frac{1}{Re} \Delta \omega + \mathbf{u} \cdot \nabla \omega = f(x, y, t), \quad (x, y) \in \Omega, \ t \in \Theta,
+    \label{eq:conveccao_difusao}
+\end{equation}
+sujeita a condições de contorno de Dirichlet $\omega(x,y,t) = \bar{\omega}$ sobre $\partial\Omega \times \Theta$ e condição inicial $\omega(x,y,0) = \varphi(x,y)$ sobre $\Omega$, considerando o domínio espacial $\Omega = [-1, 1] \times [-1, 1]$, o domínio temporal $\Theta = [0, 1]$ e número de Reynolds $Re = 20$.
+
+Para a aproximação, emprega-se o método de Direções Alternadas Implícitas (ADI). O método divide cada passo temporal $\Delta t$ em dois subpassos de tamanho $\Delta t / 2$: no primeiro, avança-se implicitamente na direção $x$ e explicitamente em $y$; no segundo, invertem-se os papéis. Essa decomposição reduz o problema a grupos de sistemas lineares tridiagonais unidimensionais, resolvidos pelo algoritmo de Thomas. 
+\section{Comparação entre solução exata e aproximações}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{img/q1a_comparacao.png}
+    \caption{Comparação entre a solução exata e as aproximações numéricas para diferentes malhas em $T = 1{,}0$.}
+    \label{fig:q1a_comparacao}
+\end{figure}
+
+\section{Ordem de convergência e erro de aproximação}
+
+\begin{table}[H]
+\centering
+\caption{Erros na norma do máximo e taxas de convergência para o método ADI no tempo final $T = 1{,}0$ ($Re = 20$).}
+\label{tab:convergencia_q1}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{Malha} & \multirow{2}{*}{$h$} & \multicolumn{2}{c|}{$\Delta t = h$} & \multicolumn{2}{c|}{$\Delta t = h^2$} \\
+\cline{3-6}
+& & Erro Máximo & Ordem & Erro Máximo & Ordem \\
+\hline
+$4 \times 4$   & $0{,}5000$  & $4{,}8710 \times 10^{-1}$ & ---   & $4{,}9308 \times 10^{-1}$ & ---   \\
+$8 \times 8$   & $0{,}2500$  & $1{,}2744 \times 10^{-1}$ & 1,934 & $1{,}2071 \times 10^{-1}$ & 2,030 \\
+$16 \times 16$ & $0{,}1250$  & $3{,}3135 \times 10^{-2}$ & 1,943 & $2{,}9895 \times 10^{-2}$ & 2,014 \\
+$32 \times 32$ & $0{,}0625$  & $8{,}3765 \times 10^{-3}$ & 1,984 & $7{,}4500 \times 10^{-3}$ & 2,005 \\
+$64 \times 64$ & $0{,}03125$ & $2{,}1002 \times 10^{-3}$ & 1,996 & $1{,}8609 \times 10^{-3}$ & 2,001 \\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{img/q1b_convergencia.png}
+    \caption{Curvas de convergência do erro na norma do máximo em escala logarítmica comparadas à inclinação teórica $\mathcal{O}(h^2)$.}
+    \label{fig:q1b_convergencia}
+\end{figure}
+
+\chapter{QUESTÃO 2: resolvendo as equações de vorticidade e função corrente}
+Nesta seção, analisamos soluções numéricas do problema da cavidade, pelo método ADI com esquema central, em função de diferentes $R_e$ (número de Reynolds) e comparamos os resultados obtidos com a literatura \cite{ghia}. Após comparação geral, apresentamos uma simulação com $R_e = 1000$ e avaliamos a vorticidade $\omega$ e função corrente $\psi$ em função de $R_e$. Dada a formulação anterior em termos da função corrente $\psi$, são as equações: dado $R_e$, encontrar $\omega(x,y,t)$ e $\psi(x,y,t)$ em $\Omega = [0,1] \times [0,1]$, tal que
+\begin{equation}
+    \frac{\partial \omega}{\partial t} - \Delta \omega
+      + R_e \frac{\partial \psi}{\partial y}\frac{\partial \omega}{\partial x}
+      - R_e \frac{\partial \psi}{\partial x}\frac{\partial \omega}{\partial y} = 0
+      \quad \text{em} \quad \Omega \label{eq:vorticidade}
+\end{equation}
+
+\begin{equation}
+    \frac{\partial \psi}{\partial t} - \Delta \psi = \omega
+      \quad \text{em} \quad \Omega. \label{eq:funcao_corrente}
+\end{equation}
+
+A evolução no tempo é usada como estratégia iterativa: as equações \eqref{eq:vorticidade} e \eqref{eq:funcao_corrente} são avançadas até um regime quase-estacionário ($\partial\omega/\partial t \to 0$ e $\partial\psi/\partial t \to 0$), no qual se recuperam as equações estacionárias do escoamento, $-\frac{1}{R_e}\Delta\omega + \frac{\partial \psi}{\partial y}\frac{\partial \omega}{\partial x} - \frac{\partial \psi}{\partial x}\frac{\partial \omega}{\partial y} = 0$ e $\omega = -\Delta\psi$. Foram simulados $R_e = 100$, $400$, $1000$, $3200$, $5000$, os mesmos valores tabelados por \citeonline{ghia}, exceto pelos casos de $R_e = 7500, 10000$, devido a tempo excessivo de simulação, inviável no computador do estudante.
+
+%% =============================================================================
+\section{Formulação do problema e condições de contorno}
+\label{sec:q2_formulacao}
+
+O problema da cavidade consiste em um escoamento incompressível no interior de uma cavidade quadrada, cuja tampa superior ($y = 1$) se move com velocidade unitária na direção $x$, enquanto as demais paredes permanecem em repouso. As componentes da velocidade são recuperadas da função corrente por
+\begin{equation}
+    u = \frac{\partial \psi}{\partial y}, \qquad v = -\frac{\partial \psi}{\partial x}.
+    \label{eq:velocidade_psi}
+\end{equation}
+
+\subsection{Critério de parada}
+
+Considera-se atingido o estado estacionário quando os resíduos das equações estacionárias discretas, avaliados nos pontos interiores com os valores do passo $n+1$, ficam abaixo de uma tolerância prescrita $\varepsilon$:
+\begin{align}
+    R_\psi(i,j) &= \frac{\psi_{i+1,j} - 2\psi_{i,j} + \psi_{i-1,j}}{h^2} + \frac{\psi_{i,j+1} - 2\psi_{i,j} + \psi_{i,j-1}}{h^2} + \omega_{i,j}, \nonumber\\
+    R_\omega(i,j) &= \frac{1}{R_e}\left(\frac{\omega_{i+1,j} - 2\omega_{i,j} + \omega_{i-1,j}}{h^2} + \frac{\omega_{i,j+1} - 2\omega_{i,j} + \omega_{i,j-1}}{h^2}\right) \nonumber\\
+    &\quad - \frac{\psi_{i,j+1} - \psi_{i,j-1}}{2h}\,\frac{\omega_{i+1,j} - \omega_{i-1,j}}{2h}
+           + \frac{\psi_{i+1,j} - \psi_{i-1,j}}{2h}\,\frac{\omega_{i,j+1} - \omega_{i,j-1}}{2h}, \nonumber\\
+    &\max\left(\|R_\psi\|_\infty,\ \|R_\omega\|_\infty\right) \le \varepsilon,
+    \qquad \|R\|_\infty = \max_{1 \le i,j \le N-1} |R(i,j)|.
+    \label{eq:criterio_parada}
+\end{align}
+Usou-se $\varepsilon = 10^{-6}$, valor dos slides da disciplina, para $R_e \le 3200$ e $\varepsilon = 10^{-4}$ para $R_e \ge 5000$, casos em que a convergência é muito mais lenta e oscilatória (Seção~\ref{sec:q2_estacionario}). O resíduo é verificado a cada 25 iterações e em todas as iterações quando já está abaixo de $2\varepsilon$, de modo que o número de iterações informado é exato.
+
+Adicionalmente, limita-se o número de iterações a $n_{\max} = 2 \times 10^{6}$ para $R_e \le 3200$ e $n_{\max} = 10^{6}$ para $R_e \ge 5000$, de modo a interromper simulações que não convirjam.
+
+\subsection{Parâmetros das simulações, (2.a)}
+
+No ponto fixo do método ADI as equações estacionárias discretas são satisfeitas exatamente; assim, o estado estacionário obtido não depende de $\Delta t$, que afeta apenas a estabilidade e o custo. O passo de tempo, porém, é limitado pelo acoplamento explícito entre $\psi$ e a vorticidade de contorno e pelo número de Péclet de malha $Pe_h = R_e\,h\,|u|$, que governa a perda de dominância diagonal do esquema central. Em testes preliminares, com $R_e = 1000$, $\Delta t = 2h^2$ diverge na malha $128 \times 128$ e $\Delta t = h^2/2$ diverge na malha $32 \times 32$; $R_e = 3200$ diverge na malha $64 \times 64$ mesmo com $\Delta t = h^2/10$; e, na malha $128 \times 128$, o resíduo cresce para $R_e = 5000$. Por isso, seguindo \citeonline{ghia}, adotou-se $N = 128$ para $R_e \le 3200$ e $N = 256$ para $R_e \ge 5000$, com $\Delta t = h^2$ (como nos slides) quando estável e valores menores para $R_e$ maiores. A Tabela~\ref{tab:q2_parametros} resume os parâmetros adotados em cada simulação; as simulações do estudo de malha estão na Tabela~\ref{tab:q2_malha}.
+
+\begin{table}[H]
+\centering
+\caption{Parâmetros numéricos adotados nas simulações do problema da cavidade.}
+\label{tab:q2_parametros}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$Re$ & Malha & $h$ & $\Delta t$ & Tolerância $\varepsilon$ & $n_{\max}$ \\
+\hline
+$100$   & $128 \times 128$ & $0{,}0078125$  & $h^2 = 6{,}104 \times 10^{-5}$    & $10^{-6}$ & $2 \times 10^{6}$ \\
+$400$   & $128 \times 128$ & $0{,}0078125$  & $h^2 = 6{,}104 \times 10^{-5}$    & $10^{-6}$ & $2 \times 10^{6}$ \\
+$1000$  & $128 \times 128$ & $0{,}0078125$  & $h^2 = 6{,}104 \times 10^{-5}$    & $10^{-6}$ & $2 \times 10^{6}$ \\
+$3200$  & $128 \times 128$ & $0{,}0078125$  & $h^2/4 = 1{,}526 \times 10^{-5}$  & $10^{-6}$ & $2 \times 10^{6}$ \\
+$5000$  & $256 \times 256$ & $0{,}00390625$ & $h^2/2 = 7{,}629 \times 10^{-6}$  & $10^{-4}$ & $10^{6}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+%% =============================================================================
+\section{Convergência para o estado estacionário (2.a)}
+\label{sec:q2_estacionario}
+
+A Tabela~\ref{tab:q2_iteracoes} apresenta o número de iterações e o pseudo-tempo $t_{\mathrm{est}} = n\,\Delta t$ necessários para que o critério \eqref{eq:criterio_parada} seja satisfeito, bem como o tempo de execução de cada simulação, medido em um processador \textit{quad-core Intel Core i5-7400} @ 3.0GHz, em sistema operacional Fedora Linux 44 (kernel: 7.2.14-200.fc44.x86\_64 64-bit) e 40 GiB de memória RAM; com até quatro simulações executadas em paralelo.
+
+\begin{table}[H]
+\centering
+\caption{Número de iterações e tempo para atingir o estado estacionário.}
+\label{tab:q2_iteracoes}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$Re$ & Malha & $\Delta t$ & Iterações & Pseudo-tempo $t_{\mathrm{est}}$ & Tempo de CPU (s) \\
+\hline
+$100$   & $128 \times 128$ & $h^2$    & $10\,680$  & $0{,}6519$ & $37$ \\
+$400$   & $128 \times 128$ & $h^2$    & $13\,500$  & $0{,}8240$ & $44$ \\
+$1000$  & $128 \times 128$ & $h^2$    & $14\,295$  & $0{,}8725$ & $49$ \\
+$3200$  & $128 \times 128$ & $h^2/4$  & $62\,132$  & $0{,}9481$ & $220$ \\
+$5000$  & $256 \times 256$ & $h^2/2$  & $100\,759$ & $0{,}7687$ & $1601$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \figura{img/q2_residuos.png}{\textwidth}
+    \caption{Histórico dos resíduos $\|R_\psi\|_\infty$ e $\|R_\omega\|_\infty$ do critério \eqref{eq:criterio_parada} ao longo das iterações para diferentes valores de $Re$ (escala logarítmica). As linhas horizontais indicam as tolerâncias.}
+    \label{fig:q2_residuo}
+\end{figure}
+
+Para $R_e \le 3200$, o pseudo-tempo necessário para atingir $\varepsilon = 10^{-6}$ ficou entre $0{,}65$ e $0{,}95$. Esse valor é ditado sobretudo pela equação \eqref{eq:funcao_corrente}, que funciona como um método de relaxação para $-\Delta\psi = \omega$: seu modo mais lento decai como $e^{-2\pi^2 t}$ ($2\pi^2$ é o menor autovalor de $-\Delta$ no quadrado unitário com condição de Dirichlet), e reduzir o resíduo para $10^{-6}$ exige $t \approx \ln(10^{7})/(2\pi^2) \approx 0{,}8$. Assim, o número de iterações é aproximadamente $t_{\mathrm{est}}/\Delta t = t_{\mathrm{est}}/(\sigma h^2)$: cresce com $N^2$ para $\sigma$ fixo e cresce com $R_e$ por causa da redução de $\Delta t$ exigida pela estabilidade --- $R_e = 3200$ precisou de $\Delta t = h^2/4$ e, por isso, de cerca de quatro vezes mais iterações que $R_e = 1000$. Para $R_e \ge 5000$ a convergência é oscilatória: o resíduo alterna fases de queda e de crescimento.
+
+%% =============================================================================
+\section{Comparação com a literatura, (2.a)}
+\label{sec:q2_ghia}
+
+Para validar a implementação, os resultados são comparados com os valores de referência de \citeonline{ghia}. Comparam-se os perfis de $u$ ao longo da linha vertical central ($x = 0{,}5$) e de $v$ ao longo da linha horizontal central ($y = 0{,}5$), nas Figuras~\ref{fig:q2_perfil_u} e \ref{fig:q2_perfil_v} e nas Tabelas~\ref{tab:q2_u_ghia} e \ref{tab:q2_v_ghia}.
+
+\begin{figure}[H]
+    \centering
+    \subfloat[$u(0{,}5;\, y)$]{\figura{img/q2a_perfil_u.png}{0.92\textwidth}\label{fig:q2_perfil_u}}\\
+    \subfloat[$v(x;\, 0{,}5)$]{\figura{img/q2a_perfil_v.png}{0.92\textwidth}\label{fig:q2_perfil_v}}
+    \caption{Perfis de velocidade nas linhas centrais da cavidade comparados com \citeonline{ghia} para diferentes valores de $Re$.}
+    \label{fig:q2_perfis}
+\end{figure}
+
+Para $R_e = 100$, $400$ e $1000$, as curvas praticamente se sobrepõem aos dados de referência, com diferença máxima entre $0{,}003$ e $0{,}014$ nos pontos tabelados. Para $R_e = 3200$, na malha $128 \times 128$, a diferença chega a $0{,}06$ junto às paredes, onde as camadas limite são mais finas: nesse caso $Pe_h/2 = R_e h/2 = 12{,}5$ e a malha é insuficiente para o esquema central. Para $R_e = 5000$, na malha $256 \times 256$, a diferença máxima volta a ser pequena ($0{,}018$ em $u$ e $0{,}012$ em $v$), o que indica que a discrepância em $R_e = 3200$ se deve à resolução da malha.
+
+Na conferência dos dados de referência foi encontrado uma divergência em relação à tabela de \citeonline{ghia}. O valor $v(0{,}9063) = -0{,}23827$ para $R_e = 400$ destoa dos pontos vizinhos, que concordam com o ADI em até $0{,}004$. Calculando com o método ADI temos $-0{,}38258$, o que é estranho, portanto excluimos este dado como um outlier cujo comportamento não foi observado em nenhum outro experimento.
+
+\begin{table}[H]
+\centering
+\caption{Componente $u$ da velocidade ao longo da linha vertical $x = 0{,}5$: método ADI (presente trabalho) e \citeonline{ghia}. Malhas e passos de tempo na Tabela~\ref{tab:q2_parametros}.}
+\label{tab:q2_u_ghia}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|cc|cc|cc|cc|cc|}
+\hline
+\multirow{2}{*}{Ponto} & \multirow{2}{*}{$y$} & \multicolumn{2}{c|}{$Re = 100$} & \multicolumn{2}{c|}{$Re = 400$} & \multicolumn{2}{c|}{$Re = 1000$} & \multicolumn{2}{c|}{$Re = 3200$} & \multicolumn{2}{c|}{$Re = 5000$} \\
+\cline{3-12}
+ & & ADI & Ghia & ADI & Ghia & ADI & Ghia & ADI & Ghia & ADI & Ghia \\
+\hline
+129 & $1{,}0000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ & $1{,}00000$ \\
+126 & $0{,}9766$ & $0{,}84311$ & $0{,}84123$ & $0{,}75677$ & $0{,}75837$ & $0{,}65000$ & $0{,}65928$ & $0{,}47215$ & $0{,}53236$ & $0{,}47337$ & $0{,}48223$ \\
+125 & $0{,}9688$ & $0{,}79114$ & $0{,}78871$ & $0{,}68249$ & $0{,}68439$ & $0{,}56487$ & $0{,}57492$ & $0{,}42642$ & $0{,}48296$ & $0{,}45547$ & $0{,}46120$ \\
+124 & $0{,}9609$ & $0{,}74015$ & $0{,}73722$ & $0{,}61546$ & $0{,}61756$ & $0{,}50125$ & $0{,}51117$ & $0{,}41236$ & $0{,}46547$ & $0{,}45560$ & $0{,}45992$ \\
+123 & $0{,}9531$ & $0{,}69055$ & $0{,}68717$ & $0{,}55670$ & $0{,}55892$ & $0{,}45668$ & $0{,}46604$ & $0{,}40991$ & $0{,}46101$ & $0{,}45666$ & $0{,}46036$ \\
+110 & $0{,}8516$ & $0{,}23571$ & $0{,}23151$ & $0{,}28830$ & $0{,}29093$ & $0{,}32681$ & $0{,}33304$ & $0{,}31485$ & $0{,}34682$ & $0{,}33433$ & $0{,}33556$ \\
+95 & $0{,}7344$ & $0{,}00375$ & $0{,}00332$ & $0{,}16033$ & $0{,}16256$ & $0{,}18309$ & $0{,}18719$ & $0{,}18220$ & $0{,}19791$ & $0{,}19635$ & $0{,}20087$ \\
+80 & $0{,}6172$ & $-0{,}13880$ & $-0{,}13641$ & $0{,}01981$ & $0{,}02135$ & $0{,}05453$ & $0{,}05702$ & $0{,}06908$ & $0{,}07156$ & $0{,}07783$ & $0{,}08183$ \\
+65 & $0{,}5000$ & $-0{,}20867$ & $-0{,}20581$ & $-0{,}11590$ & $-0{,}11477$ & $-0{,}06175$ & $-0{,}06080$ & $-0{,}03469$ & $-0{,}04272$ & $-0{,}03114$ & $-0{,}03039$ \\
+59 & $0{,}4531$ & $-0{,}21337$ & $-0{,}21090$ & $-0{,}17220$ & $-0{,}17119$ & $-0{,}10676$ & $-0{,}10648$ & $-0{,}07500$ & $-0{,}08664^{\dagger}$ & $-0{,}07349$ & $-0{,}07404$ \\
+37 & $0{,}2813$ & $-0{,}15705$ & $-0{,}15662$ & $-0{,}32445$ & $-0{,}32726$ & $-0{,}27622$ & $-0{,}27805$ & $-0{,}22180$ & $-0{,}24427$ & $-0{,}22738$ & $-0{,}22855$ \\
+23 & $0{,}1719$ & $-0{,}10133$ & $-0{,}10150$ & $-0{,}23763$ & $-0{,}24299$ & $-0{,}37532$ & $-0{,}38289$ & $-0{,}31645$ & $-0{,}34323$ & $-0{,}32544$ & $-0{,}33050$ \\
+14 & $0{,}1016$ & $-0{,}06415$ & $-0{,}06434$ & $-0{,}14183$ & $-0{,}14612$ & $-0{,}28352$ & $-0{,}29730$ & $-0{,}38928$ & $-0{,}41933$ & $-0{,}40279$ & $-0{,}40435$ \\
+10 & $0{,}0703$ & $-0{,}04644$ & $-0{,}04775$ & $-0{,}10009$ & $-0{,}10338$ & $-0{,}20919$ & $-0{,}22220$ & $-0{,}35137$ & $-0{,}37827$ & $-0{,}42514$ & $-0{,}43643$ \\
+9 & $0{,}0625$ & $-0{,}04180$ & $-0{,}04192$ & $-0{,}08966$ & $-0{,}09266$ & $-0{,}18960$ & $-0{,}20196$ & $-0{,}32886$ & $-0{,}35344$ & $-0{,}41403$ & $-0{,}42901$ \\
+8 & $0{,}0547$ & $-0{,}03707$ & $-0{,}03717$ & $-0{,}07917$ & $-0{,}08186$ & $-0{,}16962$ & $-0{,}18109$ & $-0{,}30224$ & $-0{,}32407$ & $-0{,}39323$ & $-0{,}41165$ \\
+1 & $0{,}0000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ \\
+\hline
+\multicolumn{2}{|c|}{Erro máx.} & \multicolumn{2}{c|}{$0{,}00420$} & \multicolumn{2}{c|}{$0{,}00536$} & \multicolumn{2}{c|}{$0{,}01378$} & \multicolumn{2}{c|}{$0{,}06021$} & \multicolumn{2}{c|}{$0{,}01842$} \\
+\hline
+\end{tabular}}
+\par\smallskip{\footnotesize $^{\dagger}$ anomalia detectada ($Re = 3200$, ponto 59: impresso como $-0{,}86636$).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Componente $v$ da velocidade ao longo da linha horizontal $y = 0{,}5$: método ADI (presente trabalho) e \citeonline{ghia}. Malhas e passos de tempo na Tabela~\ref{tab:q2_parametros}.}
+\label{tab:q2_v_ghia}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|cc|cc|cc|cc|cc|}
+\hline
+\multirow{2}{*}{Ponto} & \multirow{2}{*}{$x$} & \multicolumn{2}{c|}{$Re = 100$} & \multicolumn{2}{c|}{$Re = 400$} & \multicolumn{2}{c|}{$Re = 1000$} & \multicolumn{2}{c|}{$Re = 3200$} & \multicolumn{2}{c|}{$Re = 5000$} \\
+\cline{3-12}
+ & & ADI & Ghia & ADI & Ghia & ADI & Ghia & ADI & Ghia & ADI & Ghia \\
+\hline
+129 & $1{,}0000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ \\
+125 & $0{,}9688$ & $-0{,}06210$ & $-0{,}05906$ & $-0{,}12242$ & $-0{,}12146$ & $-0{,}21549$ & $-0{,}21388$ & $-0{,}37166$ & $-0{,}39017$ & $-0{,}49143$ & $-0{,}49774$ \\
+124 & $0{,}9609$ & $-0{,}07766$ & $-0{,}07391$ & $-0{,}15769$ & $-0{,}15663$ & $-0{,}27748$ & $-0{,}27669$ & $-0{,}44786$ & $-0{,}47425$ & $-0{,}54479$ & $-0{,}55069$ \\
+123 & $0{,}9531$ & $-0{,}09305$ & $-0{,}08864$ & $-0{,}19363$ & $-0{,}19254$ & $-0{,}33678$ & $-0{,}33714$ & $-0{,}49401$ & $-0{,}52357$ & $-0{,}54922$ & $-0{,}55408$ \\
+122 & $0{,}9453$ & $-0{,}10817$ & $-0{,}10313$ & $-0{,}22952$ & $-0{,}22847$ & $-0{,}39027$ & $-0{,}39188$ & $-0{,}51038$ & $-0{,}54053$ & $-0{,}52462$ & $-0{,}52876$ \\
+117 & $0{,}9063$ & $-0{,}17657$ & $-0{,}16914$ & $-0{,}38258$ & $-0{,}23827^{*}$ & $-0{,}51002$ & $-0{,}51550$ & $-0{,}41051$ & $-0{,}44307$ & $-0{,}41377$ & $-0{,}41442$ \\
+111 & $0{,}8594$ & $-0{,}23289$ & $-0{,}22445$ & $-0{,}44767$ & $-0{,}44993$ & $-0{,}41869$ & $-0{,}42665$ & $-0{,}34311$ & $-0{,}37401$ & $-0{,}36198$ & $-0{,}36214$ \\
+104 & $0{,}8047$ & $-0{,}25260$ & $-0{,}24533$ & $-0{,}38249$ & $-0{,}38598$ & $-0{,}31250$ & $-0{,}31966$ & $-0{,}28480$ & $-0{,}31184$ & $-0{,}29839$ & $-0{,}30018$ \\
+65 & $0{,}5000$ & $0{,}05739$ & $0{,}05454$ & $0{,}05261$ & $0{,}05186$ & $0{,}02596$ & $0{,}02526$ & $0{,}01431$ & $0{,}00999$ & $0{,}01179$ & $0{,}00945$ \\
+31 & $0{,}2344$ & $0{,}17888$ & $0{,}17527$ & $0{,}29883$ & $0{,}30174$ & $0{,}31769$ & $0{,}32235$ & $0{,}26280$ & $0{,}28188$ & $0{,}27068$ & $0{,}27280$ \\
+30 & $0{,}2266$ & $0{,}17867$ & $0{,}17507$ & $0{,}29908$ & $0{,}30203$ & $0{,}32581$ & $0{,}33075$ & $0{,}27040$ & $0{,}29030$ & $0{,}27862$ & $0{,}28066$ \\
+21 & $0{,}1563$ & $0{,}16413$ & $0{,}16077$ & $0{,}27830$ & $0{,}28124$ & $0{,}36328$ & $0{,}37095$ & $0{,}34466$ & $0{,}37119$ & $0{,}35162$ & $0{,}35368$ \\
+13 & $0{,}0938$ & $0{,}12583$ & $0{,}12317$ & $0{,}22701$ & $0{,}22965$ & $0{,}31840$ & $0{,}32627$ & $0{,}38356$ & $0{,}42768$ & $0{,}42282$ & $0{,}42951$ \\
+11 & $0{,}0781$ & $0{,}11128$ & $0{,}10890$ & $0{,}20665$ & $0{,}20920$ & $0{,}29601$ & $0{,}30353$ & $0{,}37019$ & $0{,}41906$ & $0{,}42684$ & $0{,}43648$ \\
+10 & $0{,}0703$ & $0{,}10313$ & $0{,}10091$ & $0{,}19465$ & $0{,}19713$ & $0{,}28276$ & $0{,}29012$ & $0{,}35869$ & $0{,}40917$ & $0{,}42216$ & $0{,}43329$ \\
+9 & $0{,}0625$ & $0{,}09438$ & $0{,}09233$ & $0{,}18120$ & $0{,}18360$ & $0{,}26766$ & $0{,}27485$ & $0{,}34415$ & $0{,}39560$ & $0{,}41204$ & $0{,}42447$ \\
+1 & $0{,}0000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ & $0{,}00000$ \\
+\hline
+\multicolumn{2}{|c|}{Erro máx.} & \multicolumn{2}{c|}{$0{,}00844$} & \multicolumn{2}{c|}{$0{,}00349^{*}$} & \multicolumn{2}{c|}{$0{,}00796$} & \multicolumn{2}{c|}{$0{,}05145$} & \multicolumn{2}{c|}{$0{,}01243$} \\
+\hline
+\end{tabular}}
+\par\smallskip{\footnotesize $^{*}$ valor outlier excluído do erro máximo.}
+\end{table}
+
+A Tabela~\ref{tab:q2_vortice} compara a posição do centro do vórtice primário e os valores extremos de $\psi$ e $\omega$ nesse ponto.
+
+\begin{table}[H]
+\centering
+\caption{Características do vórtice primário: comparação com \citeonline{ghia} (presente trabalho com malha $128 \times 128$).}
+\label{tab:q2_vortice}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$Re$ & Fonte & $x_c$ & $y_c$ & $\psi_{\min}$ & $\omega_c$ \\
+\hline
+\multirow{3}{*}{$100$}  & Presente trabalho & $0{,}6172$ & $0{,}7344$ & $-0{,}103325$ & $-3{,}16423$ \\
+                        & Ghia et al.       & $0{,}6172$ & $0{,}7344$ & $-0{,}103423$ & $-3{,}16646$ \\
+                        & Erro relativo (\%) & $<0{,}01$ & $<0{,}01$ & $0{,}10$ & $0{,}07$ \\
+\hline
+\multirow{3}{*}{$400$}  & Presente trabalho & $0{,}5547$ & $0{,}6094$ & $-0{,}112771$ & $-2{,}28142$ \\
+                        & Ghia et al.       & $0{,}5547$ & $0{,}6055$ & $-0{,}113909$ & $-2{,}29469$ \\
+                        & Erro relativo (\%) & $<0{,}01$ & $0{,}64$ & $1{,}00$ & $0{,}58$ \\
+\hline
+\multirow{3}{*}{$1000$} & Presente trabalho & $0{,}5313$ & $0{,}5703$ & $-0{,}115466$ & $-2{,}01865$ \\
+                        & Ghia et al.       & $0{,}5313$ & $0{,}5625$ & $-0{,}117929$ & $-2{,}04968$ \\
+                        & Erro relativo (\%) & $0{,}01$ & $1{,}39$ & $2{,}09$ & $1{,}51$ \\
+\hline
+\end{tabular}
+\end{table}
+
+As posições do presente trabalho correspondem ao nó da malha com maior $|\psi|$ (como na tabela dos slides), enquanto as de \citeonline{ghia} são interpoladas; por isso as diferenças em $y_c$ são da ordem de $h = 0{,}0078$. As diferenças em $\psi_{\min}$ e $\omega_c$ crescem com $R_e$ (de $0{,}1\%$ para $R_e = 100$ a $2\%$ para $R_e = 1000$) e diminuem com o refinamento da malha: com $N = 256$, $|\psi|_{\max} = 0{,}118074$ para $R_e = 1000$, apenas $0{,}12\%$ acima do valor de \citeonline{ghia} (Seção~\ref{sec:q2_malha}).
+
+%% =============================================================================
+\section{Estudo de sensibilidade à malha, (2.b)}
+\label{sec:q2_malha}
+
+Para avaliar a dependência dos resultados em relação à discretização espacial, fixa-se $Re = 1000$ e varia-se a malha, com os mesmos passos de tempo da tabela de resultados dos slides da disciplina (slide 23), o que corresponde ao item (b) da questão 2. Os desvios são medidos em relação aos dados de \citeonline{ghia} nos pontos de referência da linha central $x = 0{,}5$.
+
+\begin{table}[H]
+\centering
+\caption{Influência da malha nos resultados para $Re = 1000$ ($\varepsilon = 10^{-6}$) e comparação com a tabela do slide 23.}
+\label{tab:q2_malha}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+Malha & $h$ & $\Delta t$ & Iterações & $\psi_{\min}$ & \begin{tabular}[c]{@{}c@{}}$|\psi|_{\max}$\\(slide 23)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Erro máx.\\em $u(0{,}5;\,y)$\end{tabular} \\
+\hline
+$32 \times 32$   & $0{,}03125$    & $h^2/10$ & $19\,695$ & $-0{,}069855$ & $0{,}069855$ & $0{,}27169$ \\
+$64 \times 64$   & $0{,}015625$   & $h^2/2$  & $7\,452$  & $-0{,}105220$ & $0{,}105220$ & $0{,}06244$ \\
+$128 \times 128$ & $0{,}0078125$  & $h^2$    & $14\,295$ & $-0{,}115466$ & $0{,}115466$ & $0{,}01378$ \\
+$256 \times 256$ & $0{,}00390625$ & $h^2$    & $56\,566$ & $-0{,}118074$ & $0{,}118074$ & $0{,}00286$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Os valores de $\psi_{\min}$, da vorticidade no mesmo ponto ($|\omega| = 1{,}502680$; $1{,}874322$; $2{,}018654$ e $2{,}055531$) e da localização do vórtice coincidem com os da tabela do slide 23 em todos os dígitos apresentados (a menos de uma unidade na última casa de $|\omega|$ na malha $64 \times 64$), o que confirma que a implementação reproduz as simulações dos slides. O erro em $u(0{,}5;\,y)$ cai por fatores de $4{,}4$, $4{,}5$ e $4{,}8$ a cada refinamento, e a distância de $|\psi|_{\max}$ até o valor de referência espectral de \citeonline{botella1998} ($0{,}1189366$) cai por fatores de $3{,}6$, $4{,}0$ e $4{,}0$ --- comportamento de segunda ordem (Figura~\ref{fig:q2_psimax}). A extrapolação de Richardson das malhas $128 \times 128$ e $256 \times 256$, $\psi_{\mathrm{ext}} = \psi_{256} + (\psi_{256} - \psi_{128})/3$, fornece $|\psi|_{\max} \approx 0{,}118944$ e $|\omega| \approx 2{,}06782$, praticamente iguais aos valores de referência de \citeonline{botella1998} ($0{,}1189366$ e $2{,}067753$) e ao valor extrapolado ($0{,}118942$) da tabela do slide 24, extraída de \citeonline{erturk2005}.
+
+\begin{figure}[H]
+    \centering
+    \figura{img/q2_malha_perfil_u.png}{0.75\textwidth}
+    \caption{Perfil $u(0{,}5;\,y)$ para diferentes malhas, com $Re = 1000$, comparado com \citeonline{ghia}.}
+    \label{fig:q2_malha}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figura{img/q2b_psi_max.png}{0.75\textwidth}
+    \caption{Valor máximo de $|\psi|$ para $Re = 1000$ em função da malha: presente trabalho, simulações do slide 23 e valores de referência de \citeonline{ghia} e \citeonline{botella1998}.}
+    \label{fig:q2_psimax}
+\end{figure}
+
+%% =============================================================================
+\section{Simulação com $Re = 1000$, (2.b)}
+\label{sec:q2_re1000}
+
+Nesta seção detalha-se a simulação com $Re = 1000$, realizada com malha $256 \times 256$, $\Delta t = h^2 = 1{,}526 \times 10^{-5}$ e tolerância $\varepsilon = 10^{-6}$. O estado estacionário foi atingido após $56\,566$ iterações ($t_{\mathrm{est}} = 0{,}8631$), em cerca de 17 minutos de CPU.
+
+\begin{figure}[H]
+    \centering
+    \subfloat[Função corrente $\psi$]{\figura{img/q2_re1000_psi.png}{0.48\textwidth}}
+    \hfill
+    \subfloat[Vorticidade $\omega$]{\figura{img/q2_re1000_omega.png}{0.48\textwidth}}
+    \caption{Campos de $\psi$ e $\omega$ no estado estacionário para $Re = 1000$ (malha $256 \times 256$). Os símbolos $\times$ marcam os centros dos vórtices primário e secundários.}
+    \label{fig:q2_re1000_campos}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figura{img/q2_re1000_evolucao.png}{\textwidth}
+    \caption{Evolução temporal do campo de vorticidade para $Re = 1000$ (malha $256 \times 256$) em instantes $t = 0{,}0010$; $0{,}0051$; $0{,}0152$; $0{,}0405$; $0{,}0976$ e no estado final ($t = 0{,}8631$).}
+    \label{fig:q2_re1000_evolucao}
+\end{figure}
+
+Inicialmente a vorticidade fica confinada a uma camada junto à tampa ($t = 0{,}001$). Essa camada se desprende junto ao canto superior direito e se enrola, formando o vórtice primário, que migra em direção ao centro da cavidade ($t \approx 0{,}04$ a $0{,}1$). A partir daí as mudanças são lentas e restritas a ajustes dos vórtices secundários e do núcleo; a maior parte das iterações é gasta reduzindo o resíduo até a tolerância. Animações dessa evolução para cada $Re$ estão disponíveis no repositório (pasta \texttt{figs/animacoes}, em GIF e MP4). Nos instantes iniciais, os campos refletem a estratégia de pseudo-tempo (a equação \eqref{eq:funcao_corrente} relaxa $\psi$ em direção a $-\Delta\psi = \omega$ com atraso) e não a dinâmica física do escoamento.
+
+A Tabela~\ref{tab:q2_vortices_secundarios} lista a posição dos vórtices secundários identificados.
+
+\begin{table}[H]
+\centering
+\caption{Vórtices secundários para $Re = 1000$: presente trabalho (malha $256 \times 256$) e \citeonline{ghia}.}
+\label{tab:q2_vortices_secundarios}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{Vórtice} & \multicolumn{2}{c|}{Presente trabalho} & \multicolumn{2}{c|}{Ghia et al.} \\
+\cline{2-5}
+& $(x, y)$ & $\psi$ & $(x, y)$ & $\psi$ \\
+\hline
+Inferior esquerdo & $(0{,}0820;\ 0{,}0781)$ & $2{,}288 \times 10^{-4}$ & $(0{,}0859;\ 0{,}0781)$ & $2{,}31129 \times 10^{-4}$ \\
+Inferior direito  & $(0{,}8633;\ 0{,}1133)$ & $1{,}720 \times 10^{-3}$ & $(0{,}8594;\ 0{,}1094)$ & $1{,}75102 \times 10^{-3}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Os vórtices secundários concordam com \citeonline{ghia} em posição (diferenças de até $0{,}004$, da ordem do espaçamento da malha) e em intensidade ($\psi$ $1{,}0\%$ e $1{,}8\%$ menor). A Tabela~\ref{tab:q2_re1000_ref} compara o vórtice primário com a tabela de referência dos slides (slide 24), extraída de \citeonline{erturk2005}.
+
+\begin{table}[H]
+\centering
+\caption{Vórtice primário para $Re = 1000$: presente trabalho e referências da literatura (valores em módulo).}
+\label{tab:q2_re1000_ref}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+Referência & Malha & $|\psi|_{\max}$ & $|\omega|$ & $x$ & $y$ \\
+\hline
+Presente trabalho & $256 \times 256$ & $0{,}118074$ & $2{,}055531$ & $0{,}5313$ & $0{,}5664$ \\
+Slides da disciplina (slide 23) & $256 \times 256$ & $0{,}118074$ & $2{,}055531$ & $0{,}5313$ & $0{,}5664$ \\
+\citeonline{ghia} & $129 \times 129$ & $0{,}117929$ & $2{,}04968$ & $0{,}5313$ & $0{,}5625$ \\
+\hline
+\end{tabular}
+\end{table}
+
+%% =============================================================================
+\section{Análise dos campos de vorticidade e função corrente, (2.c)}
+\label{sec:q2_campos}
+
+As Figuras~\ref{fig:q2_psi} e \ref{fig:q2_omega} apresentam, respectivamente, as linhas de corrente e os contornos de vorticidade no estado estacionário para cada número de Reynolds. Os níveis de $\psi$ são os de \citeonline{ghia} ($-0{,}1175$ a $-10^{-10}$ no vórtice primário e $10^{-8}$ a $3 \times 10^{-3}$ nos secundários); os de $\omega$ são $0$, $\pm 0{,}5$, $\pm 1$, $\pm 2$, $\pm 3$, $\pm 4$ e $\pm 5$. Curvas azuis indicam valores negativos e vermelhas, positivos.
+
+\begin{figure}[H]
+    \centering
+    \subfloat[$Re = 100$]{\figura{img/q2_psi_re100.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 400$]{\figura{img/q2_psi_re400.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 1000$]{\figura{img/q2_psi_re1000.png}{0.32\textwidth}}\\
+    \subfloat[$Re = 3200$]{\figura{img/q2_psi_re3200.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 5000$]{\figura{img/q2_psi_re5000.png}{0.32\textwidth}}
+    \hfill
+    \caption{Linhas de corrente ($\psi$ constante) no estado estacionário (malha $128 \times 128$ para $Re \le 3200$ e $256 \times 256$ para $Re \ge 5000$).}
+    \label{fig:q2_psi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \subfloat[$Re = 100$]{\figura{img/q2_omega_re100.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 400$]{\figura{img/q2_omega_re400.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 1000$]{\figura{img/q2_omega_re1000.png}{0.32\textwidth}}\\
+    \subfloat[$Re = 3200$]{\figura{img/q2_omega_re3200.png}{0.32\textwidth}}
+    \hfill
+    \subfloat[$Re = 5000$]{\figura{img/q2_omega_re5000.png}{0.32\textwidth}}
+    \hfill
+    \caption{Contornos de vorticidade $\omega$ no estado estacionário (malha $128 \times 128$ para $Re \le 3200$ e $256 \times 256$ para $Re \ge 5000$).}
+    \label{fig:q2_omega}
+\end{figure}
+
+Com o aumento de $R_e$, o centro do vórtice primário desloca-se da região superior direita ($x_c = 0{,}6172$, $y_c = 0{,}7344$ para $R_e = 100$) em direção ao centro da cavidade ($x_c = 0{,}5156$, $y_c = 0{,}5352$ para $R_e = 5000$). Os vórtices secundários dos cantos inferiores, de sentido anti-horário ($\psi > 0$), crescem com $R_e$, e a partir de $R_e = 3200$ surge um terceiro vórtice secundário junto ao canto superior esquerdo (em $R_e = 3200$, com $\psi = 6{,}5 \times 10^{-4}$ em $(0{,}055;\ 0{,}906)$). As camadas de vorticidade junto à tampa e à parede direita ficam mais finas, e o núcleo do vórtice primário passa a ter vorticidade praticamente uniforme: no raio de $0{,}15$ em torno do centro, o desvio-padrão de $\omega$ é $0{,}66$ para $R_e = 100$, $0{,}006$ para $R_e = 1000$ e inferior a $10^{-3}$ para $R_e = 3200$ e $5000$.
+
+
+\chapter{Código-fonte}
+A implementação do trabalho pode ser conferida no código-fonte do seguinte repositório:
+\url{https://github.com/joaoSallesr/trabalho_numerico}.
+Um arquivo \textit{Markdown} (\textit{README.md}) está presente na raiz do repositório, contendo informações para execução.
+
+\pagestyle{scrplain} 
+
+%% ELEMENTOS POS-TEXTUAIS
+\pagestyle{scrplain} 
+
+\postextual
+
+
+%%\cite{ghia}
+
+
+%%EXEMPLOS
+%%Inserir imagem:
+
+%\begin{figure}[h]
+%    \centering
+%    \includegraphics[scale=0.2]{Nome.png}
+%    \caption{Legenda}
+%    \label{Fig:Tag}
+%\end{figure}
+
+%%Inserir Lista:
+
+%\begin{enumerate}
+%    \item Objetivo 1;
+%    \item Objetivo 2;
+%\end{enumerate}
+
+%%Inserir código:
+
+%\begin{lstlisting}[language=C++, title{main.cpp}]
+%void main(){
+%    Serial.println("Hello world!")
+%}
+%\end{lstlisting}
+
+%%Inserir tabela:
+
+%\begin{tabular}{c|c|c}
+%    \hline
+%     cabeçalho & do & exemplo \\
+%     \hline
+%     1 & exemplo & um \\
+%     2 & exemplo & dois
+%\end{tabular}
+
+
+\bibliography{bibliografia}
+\end{document}

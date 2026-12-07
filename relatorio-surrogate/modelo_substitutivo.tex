@@ -1,0 +1,549 @@
+\documentclass[
+        12pt,
+        openany, %openright,
+        oneside, %twoside,
+        a4paper,
+        english,
+        brazil
+        abntfigtabnum
+        ]{abntbibufjf}
+
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lastpage}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{color}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[abnt-etal-list=0,abnt-etal-text=it,abnt-and-type=&,abnt-emphasize=bf,abnt-full-initials=yes,alf,bibjustif]{abntcite}
+\usepackage{multirow}
+\usepackage{pbox}
+\usepackage{etex}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+%% --- Macros auxiliares ---
+%% \pend: valor ainda a preencher (aparece em vermelho no PDF)
+\newcommand{\pend}{\textcolor{red}{\textbf{??}}}
+%% \conf{...}: marcava valores provisórios; todos já foram conferidos com a execução final do notebook.
+\newcommand{\conf}[1]{#1}
+%% \figura{arquivo}{largura}: insere a imagem se existir; senão, desenha um quadro reservado
+\newlength{\figlarg}
+\newcommand{\figura}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \setlength{\figlarg}{#2}%
+    \fbox{\parbox[c][0.6\figlarg][c]{\dimexpr\figlarg-2\fboxsep-2\fboxrule\relax}{\centering\scriptsize\textcolor{red}{Figura pendente:}\\ \texttt{\detokenize{#1}}}}}}
+
+\makeatletter
+\let\c@lofdepth\relax
+\let\c@lotdepth\relax
+\makeatother
+\usepackage{subfig}
+
+\usepackage{scrlayer-scrpage}
+\ifoot[]{}
+\cfoot[]{}
+\ofoot[\pagemark]{\pagemark}
+\pagestyle{scrplain}
+
+%% -----------------------------------------------------------------------------
+
+\autor{João Salles Rocha\\ Rafael Müller dos Santos Moreira}
+\titulo{Tópicos em Computação Científica I - Modelo Substitutivo}
+\local{JUIZ DE FORA}
+\data{2026}
+\instituicao{\mbox{}\\
+UNIVERSIDADE FEDERAL DE JUIZ DE FORA}
+
+
+\setlength{\parindent}{1.3cm}
+\setlength{\parskip}{0.2cm}
+\setlength\afterchapskip{12pt}
+\linespread{1.3}
+
+%% A classe redefine estes comandos quando o pacote caption (carregado pelo subfig) está presente
+\providecommand{\configurecaptions}{}
+\providecommand{\configureseparator}{}
+
+\begin{document}
+
+\pagestyle{empty}
+\inserecapa
+
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+
+
+\textual
+\pagestyle{scrplain}
+\thispagestyle{empty}
+
+%% =============================================================================
+\chapter{Introdução}
+\label{cap:intro}
+
+\textbf{Na rede implementada, entra um campo binário de permeabilidade $a(x,y)$ num \textit{grid} $32 \times 32$ (tensor $1 \times 32 \times 32$) e sai a pressão $u(x,y)$ no mesmo \textit{grid} (tensor $1 \times 32 \times 32$).}
+
+Um modelo substitutivo (\textit{surrogate}) é uma rede neural treinada para reproduzir a relação entre a entrada e a saída de um problema físico, com custo de avaliação muito menor que o de um \textit{solver} numérico. Neste trabalho, o problema escolhido é o escoamento estacionário em meio poroso descrito pela equação de Darcy em duas dimensões,
+\begin{equation}
+    -\nabla \cdot \big( a(x,y)\, \nabla u(x,y) \big) = f(x,y), \qquad (x,y) \in \Omega = (0,1)^2,
+    \label{eq:darcy}
+\end{equation}
+com termo fonte $f = 1$ e $u = 0$ no contorno $\partial\Omega$ na formulação original \cite{li2021fno}. O coeficiente $a$ representa a permeabilidade do meio, que aqui assume dois valores (duas fases), e $u$ é a pressão. O operador que leva $a$ em $u$ é não linear e não local: a pressão num ponto depende da permeabilidade em todo o domínio. Por isso o problema é um teste clássico de aprendizado de operadores \cite{li2021fno}.
+
+Os dados vêm de um conjunto público, a versão $32 \times 32$ do conjunto \textit{Darcy Flow} distribuída com a biblioteca \texttt{neuraloperator} \cite{zenodo_darcy}.
+Não reaproveitamos o \textit{solver} da primeira parte do projeto (problema da cavidade pelo método ADI) porque nele uma única simulação até o estado estacionário leva de 37 a 1601 segundos de CPU, conforme o número de Reynolds e a malha (relatório do trabalho numérico). Gerar as centenas de pares necessários tomaria muitas horas de computação, o que não inviabiliza o experimento final, mas torna o desenvolvimento da tarefa muito difícil, principalmente quando há um risco de falha na execução de experimentos intermediários nos computadores pessoais dos discentes ou no ambiente virtual limitado.
+
+O trabalho segue as sete etapas do enunciado: obtenção dos dados (Capítulo~\ref{cap:dados}), divisão em treino, validação e teste (Capítulo~\ref{cap:divisao}), normalização (Capítulo~\ref{cap:norm}), escolha da arquitetura e dos baselines (Capítulo~\ref{cap:arq}), estudo de hiperparâmetros (Capítulo~\ref{cap:hiper}), treino final e avaliação no teste (Capítulo~\ref{cap:teste}) e análise dos resultados (Capítulo~\ref{cap:analise}). O conjunto de teste foi separado na Etapa 2 e usado uma única vez, na Etapa 6. Ele não entrou nas estatísticas de normalização, na escolha da arquitetura, na busca de hiperparâmetros nem na escolha do \textit{checkpoint}.
+
+O modelo final, uma U-Net \cite{ronneberger2015unet}, atinge erro relativo $L^2$ médio de $4{,}3\%$ no teste, contra $23{,}6\%$ da regressão linear Ridge e $48{,}0\%$ do campo médio do treino.
+
+%% =============================================================================
+\chapter{Etapa 1: Conjunto de Dados}
+\label{cap:dados}
+
+\section{Ficha do conjunto}
+
+A Tabela~\ref{tab:ficha} resume o conjunto utilizado. O arquivo original \texttt{darcy\_train\_32.pt} contém 5000 pares; usamos os 1000 primeiros, salvos em HDF5 com os metadados como atributos.
+
+\begin{table}[H]
+\centering
+\caption{Ficha do conjunto de dados.}
+\label{tab:ficha}
+\small
+\begin{tabular}{|p{0.27\textwidth}|p{0.66\textwidth}|}
+\hline
+Origem & Conjunto \textit{Darcy Flow} de \citeonline{li2021fno}, versão $32 \times 32$ distribuída com a biblioteca \texttt{neuraloperator} (Zenodo, registro 12784353, arquivo \texttt{darcy\_32.tgz}) \cite{zenodo_darcy}. \\
+\hline
+Equação & $-\nabla\cdot(a\,\nabla u) = f$ em $\Omega=(0,1)^2$, com $f = 1$ e $u = 0$ no contorno na formulação original. \\
+\hline
+Domínio e malha & $(0,1)^2$; grade uniforme $32 \times 32$, subamostrada de uma grade mais fina. \\
+\hline
+Variáveis e unidades & $a$: indicador de fase do meio, valores $\{0, 1\}$, adimensional. $u$: pressão, adimensional (a escala não é documentada pelo conjunto). \\
+\hline
+O que varia & O campo $a$ inteiro, sorteado de forma independente em cada amostra (campo aleatório limiarizado \cite{li2021fno}). Não há parâmetro escalar. A fração de pontos com $a=1$ por amostra varia entre $0{,}34$ e $0{,}64$ (média $0{,}50$). \\
+\hline
+Número de amostras & 1000 (as primeiras das 5000 do arquivo original). \\
+\hline
+Formato e tamanho & HDF5 (\texttt{darcy.h5}): \textit{datasets} \texttt{a} e \texttt{u} com forma $(1000, 1, 32, 32)$, \texttt{float32}, compressão gzip; $3{,}9$~MB em disco. Grupos \texttt{split} (índices da divisão) e \texttt{norm} (estatísticas de normalização). \\
+\hline
+Licença e citação & Creative Commons Attribution 4.0 International (CC BY 4.0), que permite o uso com atribuição. Citamos o registro do conjunto \cite{zenodo_darcy} (DOI 10.5281/zenodo.12784353) e o artigo de origem \cite{li2021fno}. \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Número de amostras:} O enunciado indica que algumas centenas de pares costumam bastar para problemas 2D de resolução moderada. Com 1000 amostras, a divisão 70/15/15 deixa 700 pares para treino e 150 para cada um dos outros conjuntos. Isso basta para estimar as métricas com pouca variância e mantém a busca de hiperparâmetros (40 tentativas de até 80 épocas) dentro de uma sessão do Colab. O MSE de validação da U-Net escolhida ($0{,}004$ na escala normalizada, contra $0{,}125$ do Ridge) indica que 700 pares de treino são suficientes para a rede aprender o mapa $a \mapsto u$. As outras 4000 amostras do arquivo original ficam disponíveis para uma extensão (Capítulo~\ref{cap:analise}).
+\section{Amostras e estatísticas}
+
+A Figura~\ref{fig:amostras} mostra três pares de entrada e saída. A pressão é maior nas regiões com a = 0, que representam a fase de menor permeabilidade, e decai em direção ao contorno.
+
+\begin{figure}[H]
+    \centering
+    \figura{img/amostras.png}{0.6\textwidth}
+    \caption{Três amostras do conjunto: campo de permeabilidade $a$ (esquerda) e pressão $u$ (direita).}
+    \label{fig:amostras}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Estatísticas das variáveis nas 1000 amostras}
+\label{tab:estatisticas}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+Variável & Mínimo & Máximo & Média & Desvio \\
+\hline
+$a$ (indicador 0/1, adim.) & $0{,}0000$ & $1{,}0000$ & $0{,}4997$ & $0{,}5000$ \\
+$u$ (pressão, adim.)       & $-0{,}4279$ & $2{,}0652$ & $0{,}3895$ & $0{,}3364$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Observação sobre os dados:} Neste arquivo, $u$ não é nula no contorno: ali ela varia de $-0{,}43$ a $0{,}60$, com mediana $0{,}009$. Há também 18 pontos com $u < 0$ ($0{,}0018\%$ do total), um em cada uma de 18 amostras. Todos estão na primeira linha ou na primeira coluna da grade. Dezessete são relativamente pequenos ($|u| < 0{,}01$), e um único é significantemente grande ($-0{,}428$). Nada disso ocorre na formulação original: com $f = 1$ e contorno nulo, o princípio do máximo implica $u \ge 0$. O fato de os negativos aparecerem só em duas das quatro bordas sugere um efeito da subamostragem para $32 \times 32$, e não da física. Essa característica foi registrada nos metadados do HDF5 e é discutida no Capítulo~\ref{cap:analise}.
+
+%% =============================================================================
+\chapter{Etapa 2: Treino, Validação e Teste}
+\label{cap:divisao}
+
+\textbf{Estratégia: sorteio de amostras, na proporção 70/15/15, com semente 12.} Cada campo $a$ é sorteado de forma independente, e não há parâmetro físico ordenável nem dimensão temporal. Os pares são, portanto, independentes entre si, e o sorteio não vaza informação entre os conjuntos. Essa divisão mede \textbf{interpolação}: o desempenho em novos campos $a$ vindos da mesma distribuição do treino. Ela não mede extrapolação.
+
+\begin{table}[H]
+\centering
+\caption{Tamanho de cada conjunto.}
+\label{tab:divisao}
+\begin{tabular}{|l|c|c|}
+\hline
+Conjunto & Amostras & Fração \\
+\hline
+Treino    & 700 & 70\% \\
+Validação & 150 & 15\% \\
+Teste     & 150 & 15\% \\
+\hline
+\end{tabular}
+\end{table}
+
+A permutação é gerada por \texttt{numpy.random.default\_rng(12)}. Os índices de cada conjunto e a semente estão salvos no grupo \texttt{split} do arquivo HDF5, de modo que a divisão pode ser reproduzida exatamente. O notebook verifica em código que (i) os três conjuntos de índices são disjuntos, (ii) sua união cobre as 1000 amostras e (iii) não há amostras repetidas por conteúdo. A verificação (iii) compara o \textit{hash} MD5 de cada par $(a, u)$ e exclui a possibilidade de uma mesma amostra aparecer, como cópia, em dois conjuntos.
+
+%% =============================================================================
+\chapter{Etapa 3: Normalização}
+\label{cap:norm}
+
+Usamos \textbf{padronização ($z$-score) global, com uma média e um desvio para cada variável}, calculados somente sobre as 700 amostras de treino:
+\begin{equation}
+    \tilde a = \frac{a - \mu_a}{\sigma_a}, \qquad \tilde u = \frac{u - \mu_u}{\sigma_u}.
+\end{equation}
+Os mesmos parâmetros são aplicados, sem alteração, à validação e ao teste. As previsões da rede são levadas de volta à escala original por $u = \sigma_u \tilde u + \mu_u$ antes do cálculo das métricas.
+
+Motivos da escolha:
+\begin{itemize}
+    \item $a$ é binário. O $z$-score leva $\{0,1\}$ a aproximadamente $\{-1,+1\}$, deixando a entrada centrada, o que facilita a otimização.
+    \item $u$ tem valores negativos, então a transformação logarítmica não se aplica. O mín--máx seria sensível aos poucos pontos extremos ($u_{\min} = -0{,}43$ e $u_{\max} = 2{,}07$), enquanto o $z$-score é menos afetado por eles.
+    \item Há um único canal por variável, de modo que não se aplica a recomendação para campos vetoriais.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Parâmetros de normalização, calculados apenas no treino.}
+\label{tab:norm}
+\begin{tabular}{|c|c|c|}
+\hline
+Variável & Média $\mu$ & Desvio $\sigma$ \\
+\hline
+$a$ & $0{,}500241$ & $0{,}500000$ \\
+$u$ & $0{,}389478$ & $0{,}337587$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Os parâmetros estão salvos em \texttt{norm\_stats.json} e no grupo \texttt{norm} do HDF5. A verificação de ida e volta, que normaliza e desnormaliza o treino, devolve os dados originais com erro máximo de $0$ para $a$ e $1{,}2 \times 10^{-7}$ para $u$, da ordem do arredondamento em \texttt{float32}. Após a normalização, o treino tem média da ordem de $10^{-8}$ e desvio igual a $1$ nas duas variáveis.
+
+%% =============================================================================
+\chapter{Etapa 4: Arquitetura e Baseline}
+\label{cap:arq}
+
+\section{Arquitetura: U-Net}
+
+Escolhemos a U-Net \cite{ronneberger2015unet}. O problema é do tipo campo $\to$ campo na mesma grade regular, o caso típico de redes convolucionais do tipo \textit{encoder--decoder}. Como a solução de \eqref{eq:darcy} é não local, cada ponto de $u$ depende de $a$ no domínio inteiro. Na U-Net, o \textit{encoder} com \textit{pooling} amplia o campo receptivo até cobrir a grade, e a profundidade controla esse alcance. As conexões de atalho (\textit{skip connections}) entre \textit{encoder} e \textit{decoder} preservam a localização exata das interfaces de $a$, onde o gradiente de $u$ muda bruscamente. A U-Net também é simples de implementar e treina de forma estável dentro do orçamento de tempo do projeto.
+
+O FNO \cite{li2021fno} é uma alternativa natural para este problema, mas sua principal vantagem, a invariância à resolução, não seria explorada aqui, pois usamos uma única grade $32 \times 32$. Não comparamos as duas arquiteturas; isso fica como trabalho futuro.
+
+\textbf{Descrição.} A rede tem \texttt{depth} níveis no \textit{encoder}. Cada nível aplica um bloco com duas sequências Conv $3\times3$ $\to$ BatchNorm \cite{ioffe2015batchnorm} $\to$ GELU \cite{hendrycks2016gelu}, com Dropout2d entre elas, seguido de MaxPool $2\times2$. O número de canais começa em \texttt{base} e dobra a cada nível. Depois de um bloco de gargalo, o \textit{decoder} é simétrico: ConvTranspose $2\times2$ com passo 2, concatenação com o atalho do mesmo nível e um bloco convolucional. A saída é uma Conv $1\times1$ com um canal. A implementação é própria, em PyTorch \cite{paszke2019pytorch}. A Tabela~\ref{tab:params} mostra como o número de parâmetros cresce com a profundidade.
+
+\begin{table}[H]
+\centering
+\caption{Número de parâmetros treináveis da U-Net com \texttt{base} $=16$ para cada profundidade do espaço de busca.}
+\label{tab:params}
+\begin{tabular}{|c|c|c|}
+\hline
+\texttt{depth} & Resolução no gargalo & Parâmetros treináveis \\
+\hline
+1 & $16 \times 16$ & $25\,649$ \\
+2 & $8 \times 8$   & $117\,393$ \\
+3 & $4 \times 4$   & $483\,153$ \\
+4 & $2 \times 2$   & $1\,943\,761$ \\
+\hline
+\end{tabular}
+\end{table}
+
+O modelo final, com a configuração escolhida no Capítulo~\ref{cap:hiper} (\texttt{base} $=32$, \texttt{depth} $=4$) tem $7.765.409$ parâmetros treináveis.
+
+\section{Baselines}
+
+Para dar referência aos números da U-Net, avaliamos dois modelos simples, ajustados nos mesmos dados de treino e avaliados no mesmo teste e com as mesmas métricas:
+\begin{enumerate}
+    \item \textbf{Campo médio do treino}: prevê sempre a média, pixel a pixel, de $u$ sobre as 700 amostras de treino.
+    \item \textbf{Regressão Ridge} \cite{hoerl1970ridge}: um mapa linear dos 1024 pixels de $\tilde a$ para os 1024 pixels de $\tilde u$, com penalização $L^2$ de intensidade $\alpha$ (\texttt{scikit-learn} \cite{pedregosa2011sklearn}). O valor de $\alpha$ foi escolhido numa grade logarítmica refinada pelo MSE de \textbf{validação} (Tabela~\ref{tab:ridge}).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Escolha de $\alpha$ da regressão Ridge pelo MSE de validação (escala normalizada). O campo médio tem MSE de validação $0{,}5531$.}
+\label{tab:ridge}
+\begin{tabular}{|c|c||c|c|}
+\hline
+$\alpha$ & MSE val. & $\alpha$ & MSE val. \\
+\hline
+$10^{-3}$ & $0{,}5036$ & $1250$ & $0{,}1248$ \\
+$10^{-2}$ & $0{,}5030$ & $1500$ & $\mathbf{0{,}1245}$ \\
+$10^{-1}$ & $0{,}4952$ & $2000$ & $0{,}1246$ \\
+$1$       & $0{,}4474$ & $2500$ & $0{,}1252$ \\
+$10$      & $0{,}2874$ & $3000$ & $0{,}1261$ \\
+$100$     & $0{,}1606$ & $5000$ & $0{,}1308$ \\
+$500$     & $0{,}1302$ & $10^{4}$ & $0{,}1446$ \\
+$1000$    & $0{,}1255$ & & \\
+\hline
+\end{tabular}
+\end{table}
+
+O valor escolhido, $\alpha = 1500$, é alto: a regressão precisa de forte regularização para não sobreajustar 1024 saídas com 700 amostras. Mesmo assim, o Ridge reduz o MSE de validação em relação ao campo médio de $0{,}553$ para $0{,}125$. O mínimo fica no interior da grade, de modo que a escolha de $\alpha$ não está limitada pela faixa testada.
+
+%% =============================================================================
+\chapter{Etapa 5: Estudo de hiperparâmetros}
+\label{cap:hiper}
+
+A busca foi feita com Optuna \cite{akiba2019optuna}, usando o amostrador TPE \cite{bergstra2011tpe} com semente fixa. \textbf{O critério de seleção, declarado antes da busca, é o menor MSE de validação (escala normalizada)} atingido ao longo do treino de cada tentativa.
+
+Todas as tentativas têm o mesmo orçamento: até 80 épocas, com otimizador AdamW \cite{loshchilov2019adamw}, taxa de aprendizado com decaimento cosseno \cite{loshchilov2017sgdr} e perda MSE. As tentativas pouco promissoras são interrompidas pelo \texttt{MedianPruner}: a partir da época 20 e da sexta tentativa, uma tentativa é cortada quando sua perda de validação fica acima da mediana das anteriores na mesma época. O \textit{pruning} economiza tempo sem alterar o orçamento máximo de quem continua. Foram feitas 40 tentativas, das quais 24 completas e 16 interrompidas, em $20{,}2$ minutos numa GPU Tesla T4.
+
+\begin{table}[H]
+\centering
+\caption{Espaço de busca de hiperparâmetros.}
+\label{tab:espaco}
+\begin{tabular}{|l|c|c|}
+\hline
+Hiperparâmetro & Faixa & Escala \\
+\hline
+Taxa de aprendizado (\texttt{lr})   & $10^{-4}$ a $10^{-2}$ & logarítmica \\
+\textit{Weight decay} (\texttt{wd}) & $10^{-6}$ a $10^{-2}$ & logarítmica \\
+\textit{Dropout}                    & $0$ a $0{,}3$         & linear \\
+Canais iniciais (\texttt{base})     & $\{8, 16, 32, 64\}$   & categórica \\
+Profundidade (\texttt{depth})       & $\{1, 2, 3, 4\}$      & inteira \\
+Tamanho do lote (\texttt{bs})       & $\{8, 16, 32, 64\}$   & categórica \\
+\hline
+\end{tabular}
+\end{table}
+
+Uma primeira busca, com \texttt{base} $\le 32$, \texttt{depth} $\le 3$ e \texttt{bs} $\ge 16$, terminou com as cinco melhores tentativas todas nos extremos desse espaço (\texttt{base} $=32$, \texttt{depth} $=3$, \texttt{bs} $=16$). Isso sugeria que o ótimo poderia estar fora da faixa buscada, e por isso o espaço foi ampliado para o da Tabela~\ref{tab:espaco}. Na busca ampliada, \texttt{base} $=32$ e \texttt{bs} $=32$ ficaram no interior do espaço, e a profundidade foi para o máximo, \texttt{depth} $=4$. Esse é um limite natural da grade: com \texttt{depth} $=4$ o gargalo já tem $2 \times 2$ pontos, e um nível a mais o reduziria a $1 \times 1$.
+
+\begin{table}[H]
+\centering
+\caption{As cinco melhores tentativas (MSE de validação, escala normalizada). Todas têm \texttt{base} $=32$, \texttt{depth} $=4$, \texttt{bs} $=32$ e $7\,765\,409$ parâmetros treináveis.}
+\label{tab:top5}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+Tentativa & MSE val. & \texttt{lr} & \texttt{wd} & \textit{dropout} \\
+\hline
+37 & $\mathbf{0{,}00359}$ & $3{,}00 \times 10^{-3}$ & $4{,}6 \times 10^{-4}$ & $0{,}022$ \\
+33 & $0{,}00404$ & $2{,}82 \times 10^{-3}$ & $4{,}8 \times 10^{-5}$ & $0{,}044$ \\
+39 & $0{,}00407$ & $2{,}52 \times 10^{-3}$ & $5{,}3 \times 10^{-4}$ & $0{,}037$ \\
+38 & $0{,}00407$ & $2{,}77 \times 10^{-3}$ & $4{,}2 \times 10^{-4}$ & $0{,}030$ \\
+20 & $0{,}00413$ & $1{,}25 \times 10^{-3}$ & $1{,}2 \times 10^{-4}$ & $0{,}004$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \figura{img/optuna_historico.png}{0.75\textwidth}
+    \caption{Histórico da busca: MSE de validação de cada tentativa completa (círculos), última validação das tentativas interrompidas pelo \textit{pruning} (cruzes), melhor valor até cada tentativa (linha) e MSE de validação do Ridge (tracejado).}
+    \label{fig:optuna}
+\end{figure}
+
+A Figura~\ref{fig:optuna} mostra que todas as tentativas, inclusive a primeira, ficam abaixo do Ridge. O melhor valor cai rapidamente nas primeiras 6 tentativas e se estabiliza perto de $4 \times 10^{-3}$ a partir da tentativa 16, quando o TPE passa a concentrar as amostras na região de redes com \texttt{base} $=32$ e \texttt{depth} $=4$. O \textit{pruning} interrompeu 16 tentativas, todas com MSE de validação acima de $5 \times 10^{-3}$ na época em que foram cortadas. As cinco melhores tentativas diferem entre si em no máximo $15\%$, o que indica uma região plana do espaço em torno do ótimo.
+
+\textbf{Configuração escolhida (tentativa 37):} \texttt{base} $=32$, \texttt{depth} $=4$, \texttt{bs} $=32$, \texttt{lr} $= 3{,}00 \times 10^{-3}$, \texttt{wd} $= 4{,}6 \times 10^{-4}$ e \textit{dropout} $= 0{,}022$.
+
+%% =============================================================================
+\chapter{Etapa 6: Treino final e avaliação no teste}
+\label{cap:teste}
+
+O modelo final foi treinado com a configuração escolhida, no mesmo orçamento de 80 épocas e com a semente 12. A validação foi usada apenas para guardar o melhor \textit{checkpoint}, que ocorreu na última época (80), com MSE de validação $0{,}00406$. A Figura~\ref{fig:curvas} mostra as curvas de perda. A perda de validação fica abaixo da de treino porque esta é medida com \textit{dropout} ativo e com o BatchNorm em modo de treino. As duas descem juntas, sem sinal de sobreajuste, e as oscilações diminuem à medida que a taxa de aprendizado decai.
+
+O MSE de validação do treino final ($0{,}00406$) é cerca de $13\%$ maior que o da tentativa 37 ($0{,}00359$), embora a configuração seja a mesma. A única diferença é a semente: cada tentativa da busca usou a semente $12 + n$, onde $n$ é o número da tentativa. Essa variação causada só pela semente é da mesma ordem da diferença entre as cinco melhores tentativas (Tabela~\ref{tab:top5}). A ordem entre elas está, portanto, dentro do ruído do treino. Não retreinamos com outras sementes depois de abrir o teste, para não escolher o modelo com base nele.
+
+\begin{figure}[H]
+    \centering
+    \figura{img/curvas.png}{0.6\textwidth}
+    \caption{Perda MSE (escala normalizada) de treino e de validação ao longo das épocas do treino final.}
+    \label{fig:curvas}
+\end{figure}
+
+\section{Métricas no teste}
+
+Só depois do treino final o conjunto de teste foi aberto, uma única vez, para a U-Net e para os dois baselines. As métricas seguem as definições do enunciado e são calculadas na escala original dos dados, depois de desnormalizar as previsões. Como $u$ é adimensional, MAE, RMSE e erro máximo também são adimensionais. O erro relativo por amostra é $\varepsilon_k = \|y_k - \hat y_k\|_2 / \|y_k\|_2$. Nenhuma amostra do teste tem norma próxima de zero (o menor $\|y_k\|_2$ é $10{,}6$, e a mediana é $16{,}1$), então $\varepsilon_k$ é bem definido em todas.
+
+\begin{table}[H]
+\centering
+\caption{Métricas no conjunto de teste (150 amostras), variável $u$, escala original (adimensional).}
+\label{tab:metricas}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+Modelo & MAE & RMSE & $\varepsilon$ média & $\varepsilon$ mediana & $R^2$ & Erro máx. \\
+\hline
+U-Net       & $\mathbf{0{,}0154}$ & $\mathbf{0{,}0249}$ & $\mathbf{0{,}0429}$ & $\mathbf{0{,}0393}$ & $\mathbf{0{,}9946}$ & $\mathbf{0{,}4279}$ \\
+Ridge       & $0{,}0885$ & $0{,}1246$ & $0{,}2355$ & $0{,}2354$ & $0{,}8644$ & $0{,}7107$ \\
+Campo médio & $0{,}1984$ & $0{,}2564$ & $0{,}4804$ & $0{,}4812$ & $0{,}4255$ & $1{,}1528$ \\
+\hline
+\end{tabular}
+\end{table}
+
+A U-Net reduz o erro relativo médio em cerca de $5{,}5$ vezes em relação ao Ridge e em 11 vezes em relação ao campo médio (Tabela~\ref{tab:metricas}). O ganho sobre o modelo linear confirma que o mapa $a \mapsto u$ é fortemente não linear. A distribuição do erro por amostra (Figura~\ref{fig:hist}) é concentrada: a pior amostra da U-Net ($\varepsilon = 0{,}118$) ainda tem metade do erro médio do Ridge.
+
+\begin{figure}[H]
+    \centering
+    \figura{img/hist_eps.png}{0.6\textwidth}
+    \caption{Histograma do erro relativo $L^2$ por amostra no teste, para a U-Net e para o Ridge.}
+    \label{fig:hist}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figura{img/teste_amostras.png}{0.95\textwidth}
+    \caption{Alvo, previsão da U-Net e erro absoluto para as amostras de teste de menor erro, de erro mediano e de maior erro. Alvo e previsão usam a mesma escala de cor em cada linha.}
+    \label{fig:teste_amostras}
+\end{figure}
+
+A Figura~\ref{fig:teste_amostras} mostra as amostras de menor ($\varepsilon = 0{,}020$), mediano ($0{,}039$) e maior erro ($0{,}118$). Nas duas primeiras, previsão e alvo são visualmente indistinguíveis, e o erro absoluto se concentra em pixels isolados junto às interfaces de $a$. Na amostra de maior erro, o erro ocupa uma região inteira do interior do domínio (Seção~\ref{sec:onde_erra}).
+
+\section{Custo computacional}
+
+\begin{table}[H]
+\centering
+\caption{Tempos de treino e de inferência por amostra (GPU NVIDIA Tesla T4 do Colab).}
+\label{tab:tempos}
+\begin{tabular}{|l|c|}
+\hline
+Etapa & Tempo por amostra \\
+\hline
+Busca de hiperparâmetros (40 tentativas, total) & $20{,}2$ min \\
+Treino final (80 épocas, total) & 42 s \\
+Inferência na GPU, em lote de 150 amostras & $0{,}153$ ms \\
+Inferência na CPU, uma amostra por vez & $15{,}05$ ms \\
+Solver de diferenças finitas na CPU, grade $32 \times 32$ & $6{,}34$ ms \\
+Solver de diferenças finitas na CPU, grade $421 \times 421$ & $3358$ ms \\
+\hline
+\end{tabular}
+\end{table}
+
+O tempo na GPU em lote é amortizado: corresponde a processar muitas amostras de uma vez. O tempo na CPU, com uma amostra por vez, é a latência de uso isolado. Como os dados vêm de um conjunto público, não temos o \textit{solver} que os gerou. Para ter uma referência de custo, implementamos um \textit{solver} de diferenças finitas de 5 pontos para \eqref{eq:darcy}, com $u = 0$ no contorno, coeficiente nas faces pela média harmônica e as duas fases com permeabilidades 3 e 12, como em \citeonline{li2021fno}. O sistema esparso é resolvido por fatoração LU direta (\texttt{scipy.sparse.linalg.spsolve}). Esse \textit{solver} serve apenas para medir o tempo: ele não reproduz a escala de $u$ do conjunto (Capítulo~\ref{cap:dados}).
+
+A comparação depende da resolução. Na própria grade $32 \times 32$, o \textit{solver} leva $6{,}3$~ms por amostra e é cerca de $2{,}4$ vezes mais rápido que a U-Net na CPU ($15{,}1$~ms). Nessa resolução, a rede só compensa quando avalia muitas amostras em lote na GPU, onde é 41 vezes mais rápida. Já na grade $421 \times 421$, em que \citeonline{li2021fno} geraram os dados originais, uma simulação leva $3{,}4$~s, e a U-Net é 223 vezes mais rápida na CPU e cerca de $22\,000$ vezes mais rápida na GPU em lote. O ganho de tempo do modelo substitutivo aparece, portanto, quando ele substitui a simulação em alta resolução, e não um problema já pequeno. Por outro lado, a rede só prevê $u$ na grade $32 \times 32$.
+
+%% =============================================================================
+\chapter{Etapa 7: Análise}
+\label{cap:analise}
+
+\section{Onde o modelo erra mais}
+\label{sec:onde_erra}
+
+\textbf{Erro máximo pontual:} O maior erro pontual ($0{,}428$) está em uma amostra de erro moderado ($\varepsilon = 0{,}050$, pouco acima da mediana). Ele ocorre num pixel do contorno (amostra de teste 117, pixel $(0,4)$) onde o próprio \textbf{alvo} vale $-0{,}428$, enquanto a rede prevê $0{,}000$. Esse é o único valor negativo relevante das 1000 amostras. Os demais 17 negativos têm $|u| < 0{,}01$, e todos os 18 estão na primeira linha ou na primeira coluna da grade (Capítulo~\ref{cap:dados}). Trata-se de um artefato do conjunto, que a rede não reproduz. No teste há apenas 5 pontos com alvo negativo. Excluindo-os, o erro máximo cai para $0{,}373$, um valor ainda alto. Há, portanto, outros erros grandes e localizados além do artefato. A razão $RMSE/MAE$ de $1{,}62$, acima do erro gaussiano ($\approx 1,25$), indica alto desvio padrão e "cauda larga" da distribuição.
+
+\textbf{Amostras de maior erro:} Para identificar o que as amostras difíceis têm em comum, calculamos a correlação de Spearman entre $\varepsilon_k$ e características de cada amostra (Tabela~\ref{tab:spearman}).
+
+\begin{table}[H]
+\centering
+\caption{Correlação de Spearman entre o erro relativo por amostra da U-Net e características das amostras de teste.}
+\label{tab:spearman}
+\begin{tabular}{|l|c|c|}
+\hline
+Característica & $\rho$ & $p$ \\
+\hline
+Comprimento total das interfaces de $a$ & $+0{,}42$ & $<0{,}001$ \\
+Valor máximo de $u$                    & $-0{,}21$ & $0{,}010$ \\
+Fração de pontos com $a = 1$           & $-0{,}05$ & $0{,}535$ \\
+Norma $\|u\|_2$                        & $-0{,}03$ & $0{,}721$ \\
+\hline
+\end{tabular}
+\end{table}
+
+O erro cresce com o \textbf{comprimento das interfaces} de $a$ e, mais fracamente, diminui com o valor máximo da pressão. Não há correlação com a fração de $a = 1$ nem com $\|u\|_2$. Nas 10 amostras de maior erro, o comprimento médio de interface é 155, contra 136 no teste todo, enquanto a fração de $a = 1$ é praticamente a mesma ($0{,}49$ contra $0{,}50$). Campos de permeabilidade mais fragmentados, com muitas descontinuidades, são os mais difíceis: em cada interface o gradiente de $u$ muda bruscamente, e a rede precisa representar essas mudanças com precisão.
+
+\begin{figure}[H]
+    \centering
+    \figura{img/erro_sinal.png}{0.9\textwidth}
+    \caption{Erro com sinal (alvo $-$ previsão) na amostra de maior $\varepsilon$ (esquerda, amostra 62) e na amostra do erro máximo pontual (direita, amostra 117). As linhas pretas marcam as interfaces de $a$.}
+    \label{fig:erro_sinal}
+\end{figure}
+
+Na amostra de maior erro (Figura~\ref{fig:erro_sinal}, esquerda), o erro tem o mesmo sinal numa região inteira delimitada por interfaces de $a$: ali a rede \textbf{superestima} a pressão, com alvo $-$ previsão chegando a cerca de $-0{,}17$. Fora dessa região o erro é pequeno. É um erro de \textbf{amplitude regional}, não de forma. A rede acerta a geometria de $u$, mas erra o nível da pressão numa região cujo valor depende de como ela se conecta, através das interfaces, ao resto do domínio, uma dependência não local que a rede captura apenas em parte. Na amostra do erro máximo pontual (direita), o erro é desprezível em todo o domínio, exceto no pixel de contorno com alvo negativo.
+
+\section{Generalização}
+
+A divisão por sorteio (Capítulo~\ref{cap:divisao}) mede apenas interpolação: novos campos $a$ da mesma distribuição do treino. Não avaliamos extrapolação, por exemplo para frações de $a = 1$ ou complexidades de interface fora da faixa vista no treino, nem para outra resolução de grade. Uma divisão por faixa de fração de $a = 1$ permitiria medir a primeira, e a segunda exigiria uma arquitetura invariante à resolução, como o FNO.
+
+\section{Coerência física}
+
+\textbf{Condição de contorno.} O MAE na faixa de 2 pixels junto ao contorno ($0{,}0071$) é menor que no interior ($0{,}0179$), e o valor médio de $|u|$ no contorno coincide entre alvo e previsão ($0{,}100$). A rede aprendeu o comportamento do contorno presente nos dados, embora nada na arquitetura o imponha.
+
+\textbf{Positividade.} A rede prevê valores negativos em $1{,}15\%$ dos pontos de teste, contra $0{,}003\%$ no alvo. São valores pequenos (no mínimo $-0{,}040$), e \textbf{todos} estão na faixa de 2 pixels junto ao contorno, onde $u$ é próxima de zero. A arquitetura não impõe $u \ge 0$.
+
+\section{O que mudaríamos com mais tempo ou mais dados}
+
+\begin{enumerate}
+    \item Usar mais das 5000 amostras disponíveis, o que tende a reduzir o erro justamente nas amostras de interface complexa.
+    \item Impor a física na saída: uma ativação positiva (por exemplo, \textit{softplus}) e o valor de contorno fixado, ou o resíduo de \eqref{eq:darcy} acrescentado à perda.
+    \item Treinar a configuração final com várias sementes e reportar média e desvio das métricas, já que a variação entre sementes é da ordem das diferenças entre as melhores configurações.
+    \item Comparar com o FNO \cite{li2021fno}, que também permitiria avaliar a rede em outras resoluções.
+    \item Fazer uma divisão por faixa de fração de $a = 1$ para medir extrapolação.
+    \item Investigar a origem dos valores negativos, que aparecem só na primeira linha e na primeira coluna da grade, comparando com a versão do conjunto em maior resolução.
+\end{enumerate}
+
+%% =============================================================================
+\chapter{Conclusão}
+
+Construímos um modelo substitutivo para o escoamento de Darcy 2D que leva o campo de permeabilidade à pressão com erro relativo médio de $4{,}3\%$ e $R^2 = 0{,}995$ num conjunto de teste separado no início e aberto uma única vez. O erro é $5{,}5$ vezes menor que o da regressão Ridge e 11 vezes menor que o do campo médio. O fluxo seguiu as sete etapas do enunciado, com normalização calculada só no treino, escolha de hiperparâmetros por validação em 40 tentativas e análise dos erros. O erro se concentra em amostras de permeabilidade fragmentada e em regiões cuja pressão depende da conectividade com o resto do domínio. A rede respeita bem o contorno, mas não impõe positividade, e a variação entre sementes é comparável às diferenças entre as melhores configurações. Esses pontos indicam os próximos passos.
+
+%% =============================================================================
+\chapter{Reprodutibilidade e código-fonte}
+
+Todo o trabalho está num notebook do Google Colab que roda do início ao fim numa sessão nova, com GPU, e reproduz todos os números e figuras deste relatório: \url{https://colab.research.google.com/drive/1KOPlAyB2AqkaGUnRho2FmYxmuCqYn7Ui}.
+O notebook baixa os dados diretamente do Zenodo \cite{zenodo_darcy}, fixa as sementes do Python, do NumPy e do PyTorch (semente 12), ativa o modo determinístico do cuDNN e imprime as versões das bibliotecas (Tabela~\ref{tab:versoes}). O estudo do Optuna é recriado do zero a cada execução. Os resultados deste relatório foram obtidos numa GPU NVIDIA Tesla T4, disponível no ambiente virtual do Google Colab.
+
+Duas execuções completas do notebook, em sessões diferentes, produziram as mesmas 40 tentativas, a mesma configuração escolhida e as mesmas métricas no teste. Apenas os tempos de execução variaram.
+
+\begin{table}[H]
+\centering
+\caption{Versões das bibliotecas usadas.}
+\label{tab:versoes}
+\begin{tabular}{|l|c|}
+\hline
+Biblioteca & Versão \\
+\hline
+PyTorch      & 2.14.1+cu130 \\
+NumPy        & 2.4.6 \\
+Optuna       & 5.1.0 \\
+h5py         & 3.14.0 \\
+scikit-learn & 1.6.1 \\
+SciPy        & 1.16.3 \\
+pandas       & 2.2.3 \\
+Matplotlib   & 3.10.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Código de terceiros: as bibliotecas citadas acima. A U-Net, o laço de treino e as métricas foram implementados pelos autores.
+
+\pagestyle{scrplain}
+\postextual
+
+\bibliography{bibliografia,bibliografia_surrogate}
+\end{document}
